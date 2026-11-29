@@ -3,6 +3,7 @@ import base64
 import json
 from pathlib import Path
 from scripts.icon_pack import embedded_script
+from scripts.snapshot_codec import encode, decode
 from scripts.bootstrap_snapshot import make_preview, MAX_PAGE_BYTES, PREVIEW_TRADE_LIMITS
 
 ROOT = Path(__file__).resolve().parent
@@ -43,7 +44,8 @@ result = None
 preview = None
 for count in PREVIEW_TRADE_LIMITS:
     preview = make_preview(snapshot, trade_limit=count)
-    payload = json.dumps(preview, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+    payload = encode(preview).replace("<", r"\u003c")
+    assert decode(payload) == preview
     candidate = template.replace("__SNAPSHOT__", payload)
     if len(candidate.encode("utf-8")) <= MAX_PAGE_BYTES:
         result = candidate
