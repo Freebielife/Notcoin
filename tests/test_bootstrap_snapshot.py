@@ -1,5 +1,6 @@
 """Prevent exponential size growth of published standalone TON Site."""
 import json
+from scripts.snapshot_codec import decode
 import re
 import unittest
 from pathlib import Path
@@ -29,7 +30,7 @@ class BootstrapTests(unittest.TestCase):
         self.assertLessEqual(len(html.encode("utf-8")), MAX_PAGE_BYTES)
         match = re.search(r'<script id="snapshot" type="application/json">(.*?)</script>', html, re.S)
         self.assertIsNotNone(match)
-        preview = json.loads(match.group(1))
+        preview = decode(match.group(1))
         self.assertEqual(preview["schema"], 1)
         self.assertLessEqual(len(preview["trades"]["rows"]), 120)
         self.assertEqual(preview["token"], json.loads((ROOT / "data/snapshot.json").read_text())["token"])
