@@ -108,3 +108,15 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 node --check web/app.js
 node --test tests/*.test.cjs
 ```
+
+
+## Observatory v2.0.0 (2026-12-17)
+Migration on a dedicated QA branch from canonical
+[TON-Observatory-Template](https://github.com/Freebielife/TON-Observatory-Template).
+Confirmed: contract, 9 decimals, independent logo and animated TONecoFlags #036,
+Telegram channel, official DEX NOT/TON and NOT/USDT pools.
+Historical unverifiable DeDust TON action summaries are not promoted to prices.
+The full old snapshot remains recoverable at the pre-migration main commit.
+The source-attributed Tonkeeper address book and Binance/Bybit owner labels remain.
+The single-page bundle has a 2.5 MB hard cap; full history is hosted on GitHub.
+

@@ -1,14 +1,6 @@
 {
   "schema": 1,
   "version": "0.1.0",
-  "project": "TON Observatory icon library",
-  "FigmaKit": {
-    "fileKey": "fIjhy6ddPFSXmia3DCvQa2",
-    "telegramAppIconNode": "6140:5660",
-    "availableStyles": 11,
-    "uiTabsNode": "6028:2120",
-    "status": "inspected; exact assets not imported due Starter MCP limit"
-  },
   "assets": [
     {
       "id": "telegram",
@@ -137,19 +129,5 @@
       "authenticity": "open-source UI icon, not extracted from Figma"
     }
   ],
-  "existingLocal": [
-    "web/ludoman.webp",
-    "web/badge-arni.webp",
-    "web/badge-blue.webp",
-    "web/badge-joystick.webp",
-    "web/badge-phoenix.webp",
-    "web/badge-staking.webp",
-    "web/badge-vnuk.webp"
-  ],
-  "pending": [],
-  "policies": {
-    "externalRuntimeDependencies": false,
-    "unverifiedLogosFallback": "retained original letters",
-    "tokenAndNetworkGramTONAreDifferent": true
-  }
+  "pending": []
 }

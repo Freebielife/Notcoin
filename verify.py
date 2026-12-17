@@ -2,13 +2,14 @@
 import json
 import re
 import sys
-from scripts.snapshot_codec import decode
+
 from decimal import Decimal
 from pathlib import Path
+from scripts.project_runtime import read_project, DEFAULT_MAX_HTML_BYTES
+from scripts.offline_snapshot import fit_snapshot
 
 from assets import MASTER
-from trades import POOLS
-from scripts.bootstrap_snapshot import make_preview, MAX_PAGE_BYTES, PREVIEW_TRADE_LIMITS
+from trades import POOLS, QUOTES
 
 root = Path(__file__).resolve().parent
 snapshot = json.loads((root / "data/snapshot.json").read_text())
@@ -26,7 +27,8 @@ for key, kinds in (("trades", {"buy", "sell"}), ("burns", {"burn"})):
         assert re.fullmatch(r"[a-f0-9]{64}", row["tx"]) and row["tx"] not in seen
         assert re.fullmatch(r"-?\d+:[a-f0-9]{64}", row["wallet"])
         if key == "trades":
-            assert Decimal(row["ton"]) > 0
+            assert Decimal(row.get("quoteAmount", row.get("ton"))) > 0
+            assert row.get('quote', 'TON') == QUOTES.get(row['pool'], 'TON')
             assert row["pool"] in POOLS and row["dex"] == POOLS[row["pool"]][1]
         seen.add(row["tx"])
 if "holders" in snapshot:
@@ -45,14 +47,10 @@ if "--snapshot-only" in sys.argv:
     sys.exit(0)
 page = (root / "index.html").read_text()
 payload = re.search(r'<script id="snapshot" type="application/json">(.*?)</script>', page, re.S)
-assert payload, "Missing standalone bootstrap JSON"
-embedded = decode(payload[1])
-assert embedded["token"] == snapshot["token"]
-assert embedded["updated"] == snapshot["updated"]
-assert embedded["holders"] == snapshot["holders"]
-assert embedded["trades"]["asOf"] == snapshot["trades"]["asOf"]
-assert len(embedded["trades"]["rows"]) <= max(PREVIEW_TRADE_LIMITS)
-assert embedded == make_preview(snapshot, trade_limit=len(embedded["trades"]["rows"]))
-assert len(page.encode("utf-8")) <= MAX_PAGE_BYTES, "TON Site HTML size budget exceeded"
+assert payload
+limit = read_project(root).get("max_html_bytes", DEFAULT_MAX_HTML_BYTES)
+budget = limit - len(page.encode("utf-8")) + len(payload[1].encode("utf-8"))
+view, _ = fit_snapshot(snapshot, budget)
+assert json.loads(payload[1]) == view
 assert not any(token in page for token in ("/*APP*/", "/*STYLE*/", "/*LOADER*/", "/*MARKET_CAP*/", "__PROJECT_ART__"))
 print("Snapshot and standalone page validated.")

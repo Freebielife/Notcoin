@@ -1,3 +1,9 @@
 build/
 __pycache__/
 *.pyc
+
+/_template/
+/.v2-generated/
+/.v2-input/
+/build/
+/node_modules/
