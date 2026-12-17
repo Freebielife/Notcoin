@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/visual-qa.yml'
       - 'qa/notcoin_v2.cjs'
+      - 'tests/**'
       - 'web/**'
       - 'assets/**'
       - 'build.py'

@@ -27,13 +27,19 @@ class BootstrapTests(unittest.TestCase):
 
     def test_bounded_html_and_embedded_preview(self):
         html = (ROOT / "index.html").read_text()
-        self.assertLessEqual(len(html.encode("utf-8")), MAX_PAGE_BYTES)
+        cfg = json.loads((ROOT / "project.json").read_text())
+        self.assertLessEqual(len(html.encode("utf-8")), cfg["max_html_bytes"])
+        self.assertEqual(cfg["engine_version"], "2.0.0")
         match = re.search(r'<script id="snapshot" type="application/json">(.*?)</script>', html, re.S)
         self.assertIsNotNone(match)
-        preview = decode(match.group(1))
+        preview = json.loads(match.group(1))
+        full = json.loads((ROOT / "data/snapshot.json").read_text())
         self.assertEqual(preview["schema"], 1)
-        self.assertLessEqual(len(preview["trades"]["rows"]), 120)
-        self.assertEqual(preview["token"], json.loads((ROOT / "data/snapshot.json").read_text())["token"])
+        self.assertEqual(preview["token"], full["token"])
+        self.assertLessEqual(len(preview["trades"]["rows"]), len(full["trades"]["rows"]))
+        self.assertEqual(preview.get("offlinePreview", {}).get("fullTradeRows"), len(full["trades"]["rows"]))
+        self.assertIn("id=\"burned\"", html)
+        self.assertIn("TONecoFlags #036", cfg["flag_source"])
 
     def test_preview_never_misstates_trade_coverage(self):
         src = {
