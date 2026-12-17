@@ -19,6 +19,14 @@
       "address": "EQCUhnOllvxtLDEj3_9k0yMeTQ4Wv6rFBtXr2wnzKzucZeER",
       "dex": "dedust",
       "quote": "TON"
+    },
+    {
+      "address": "EQARK5MKz_MK51U5AZjK3hxhLg1SmQG2Z-4Pb7Zapi_xwmrN",
+      "dex": "stonfi",
+      "quote": "USDT",
+      "quote_master": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+      "quote_decimals": 6,
+      "evidence": "Swap.coffee Read MCP search_pools and get_token_stats, 2026-12-17"
     }
   ],
   "links": {
@@ -26,7 +34,63 @@
     "telegram": "https://t.me/notcoin",
     "x": "https://x.com/notcoin"
   },
-  "services": {},
+  "services": {
+    "UQD4uGNdB4a3f52mYOZf0x1nCmdd1DAvrLppL0a1cetTYCQx": "Binance",
+    "EQDPfqI17W9lF-3OmAJu92GOn22BoTMdTmW6cY4s0V-ArRRY": "Bybit"
+  },
   "badges": [],
-  "logo_file": "web/project-logo.webp"
+  "logo_file": "web/project-logo.webp",
+  "logo_origin": "project_website",
+  "logo_source": "https://cdn.joincommunity.xyz/explore/icons/notcoin-logo-rounded.svg",
+  "flag_catalog_key": "036",
+  "project_description": {
+    "text": "Notcoin (NOT) — токен TON проекта Notcoin, известного игровыми инициативами внутри Telegram. На сайте проекта перечислены игры, включая Notcoin clicker. Данная обсерватория является независимым аналитическим сервисом, а не официальной площадкой Notcoin.",
+    "origin": "reviewed_sources",
+    "sources": [
+      "https://notcoin.org/ecosystem/",
+      "https://notcoin.org/history/"
+    ],
+    "checked_at": "2026-11-22"
+  },
+  "max_html_bytes": 2500000,
+  "template_repository": "Freebielife/TON-Observatory-Template",
+  "migration": {
+    "sourceMain": "2026-12-17 pre-migration",
+    "factoryCommit": "2847f2e172147312ba205854e9e3ff04562dd5e3",
+    "marketPolicy": "Only confirmed source pool swap prices. Historical DeDust gas-inclusive events excluded until independently verified.",
+    "poolComparison": "Swap.coffee Read, verified on 2026-12-17, API data not client dependency"
+  },
+  "service_provenance": {},
+  "flag_source": "TONecoFlags #036 (original WebM, alpha-preserving animated WebP)",
+  "engine_version": "2.0.0",
+  "ui": {
+    "holders_initial": 10,
+    "holders_expanded": 20
+  },
+  "methodology": {
+    "valuation": "FDV only: last observed configured primary quote × total supply; circulating supply unverified",
+    "primary_pool": "EQCaY8Ifl2S6lRBMBJeY35LIuMXPc8JfItWG4tl7lBGrSoR2",
+    "sellers": "verified TON and USDT swaps",
+    "holders": "balances excluding known services and identified contracts; unclassified accounts may remain until verified",
+    "burns": "accepted burn notifications and zero-address transfers shown as distinct evidence",
+    "usd": "USDT approximates USD; TON/USD historical rates",
+    "history": "incremental confirmed swaps; missing intervals remain partial",
+    "primary_quote": "TON",
+    "circulating_supply_status": "unverified",
+    "historical_price_validation": "Legacy DeDust summary swaps excluded pending pool-event verification"
+  },
+  "branding": {
+    "hero": {
+      "origin": "project_website",
+      "source": "https://cdn.joincommunity.xyz/explore/icons/notcoin-logo-rounded.svg",
+      "file": "web/project-logo.webp"
+    },
+    "sectionFlag": {
+      "source": "TONecoFlags #036 (original WebM, alpha-preserving animated WebP)",
+      "catalogueKey": "036",
+      "emoji": null,
+      "file": "web/project-flag.webp"
+    },
+    "channel": "https://t.me/notcoin"
+  }
 }

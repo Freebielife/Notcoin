@@ -1,13 +1,18 @@
-name: Mobile and link QA
+name: Notcoin v2 mobile and link acceptance
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, qa/notcoin-v2-20261217]
     paths:
       - '.github/workflows/visual-qa.yml'
-      - 'qa/browser_qa.py'
+      - 'qa/notcoin_v2.cjs'
+      - 'tests/**'
       - 'web/**'
+      - 'assets/**'
       - 'build.py'
+      - 'verify.py'
+      - 'project.json'
+      - 'scripts/**'
       - 'service_registry.py'
       - 'common-services.json'
       - 'observatory.py'
@@ -15,26 +20,31 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Install browser test tooling
-        run: |
-          python3 -m pip install playwright
-          python3 -m playwright install --with-deps chromium
-      - name: Build current page for browser testing
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run offline builder and verify source data
         run: |
           python3 build.py
           python3 verify.py
-      - name: Verify 360 390 768 1280 pixel layout and interactions
-        run: python3 qa/browser_qa.py
-      - name: Archive screenshots and report
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          node --check web/app.js
+          node --test tests/*.test.cjs
+      - name: Install browser tooling
+        run: |
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify v2 on mobile and desktop
+        run: node qa/notcoin_v2.cjs
+      - name: Store screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: notcoin-browser-qa
-          path: .qa/
+          name: notcoin-v2-browser-qa
+          path: build/notcoin-v2-*.png
           retention-days: 7
           if-no-files-found: warn
-          include-hidden-files: true

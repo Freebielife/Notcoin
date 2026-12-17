@@ -1,0 +1,88 @@
+name: Prepare Notcoin Observatory v2.0 QA
+on:
+  push:
+    branches: [qa/notcoin-v2-20261217]
+    paths:
+      - 'scripts/migrate_notcoin_v2.py'
+      - 'qa/notcoin_v2.cjs'
+      - '.github/workflows/prepare-notcoin-v2.yml'
+permissions:
+  contents: write
+concurrency:
+  group: notcoin-v2-migration-qa
+  cancel-in-progress: false
+jobs:
+  stage-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: qa/notcoin-v2-20261217
+          fetch-depth: 20
+      - name: Checkout pinned canonical v2 factory
+        uses: actions/checkout@v4
+        with:
+          repository: Freebielife/TON-Observatory-Template
+          ref: 2847f2e172147312ba205854e9e3ff04562dd5e3
+          path: _template
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install build and isolated browser QA dependencies
+        run: |
+          python3 -m pip install Pillow
+          npm install --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Generate V2 from canonical template
+        run: |
+          python3 scripts/migrate_notcoin_v2.py
+          printf '\n/_template/\n/.v2-generated/\n/.v2-input/\n/build/\n/node_modules/\n' >> .gitignore
+      - name: Verify logic, contract and source isolation
+        run: |
+          python3 -m compileall -q .
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          node --check web/app.js
+          node --test tests/*.test.cjs
+      - name: Build V2 offline site and validate snapshot
+        run: |
+          python3 build.py
+          python3 verify.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import json,re,hashlib
+          html=Path("index.html").read_text()
+          cfg=json.loads(Path("project.json").read_text())
+          page=Path("index.html")
+          assert cfg["master"]=="EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT"
+          assert cfg["engine_version"]=="2.0.0"
+          assert cfg["flag_catalog_key"]=="036"
+          assert page.stat().st_size <= 2500000
+          assert html.count('data:image/webp;base64,')>=2
+          assert '#burned' in html
+          print("QA size",page.stat().st_size,"sha256",hashlib.sha256(page.read_bytes()).hexdigest())
+          PY
+      - name: Inspect actual mobile and desktop V2 HTML
+        run: node qa/notcoin_v2.cjs
+      - name: Commit ONLY tested candidate on QA branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No new migration changes'; exit 0
+          fi
+          git commit -m 'Migrate Notcoin Observatory to tested canonical v2.0.0'
+          git pull --rebase origin qa/notcoin-v2-20261217
+          git push origin HEAD:qa/notcoin-v2-20261217
+      - name: Store mobile screenshots and site identity
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notcoin-v2-qa
+          path: |
+            build/notcoin-v2-*.png
+            build/report.json
+          if-no-files-found: ignore
+          retention-days: 7
