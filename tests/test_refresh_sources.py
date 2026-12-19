@@ -11,7 +11,7 @@ NOW = 2_000_000_000
 
 
 class RefreshSourcesTests(unittest.TestCase):
-    def run_refresh(self, *, failed_burn=False):
+    def run_refresh(self, *, failed_burn=False, market_only=False):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         file = Path(directory.name) / 'snapshot.json'
@@ -42,8 +42,15 @@ class RefreshSourcesTests(unittest.TestCase):
         with ExitStack() as stack:
             for mock in mocks:
                 stack.enter_context(mock)
-            runner.refresh()
+            runner.refresh(market_only=market_only)
         return json.loads(file.read_text()), copy.deepcopy(old_burn)
+
+    def test_market_checkpoint_does_not_wait_for_burn_scan(self):
+        snapshot, previous = self.run_refresh(failed_burn=True, market_only=True)
+        self.assertEqual(snapshot["burns"], previous)
+        self.assertEqual(snapshot["trades"]["asOf"], NOW)
+        self.assertEqual(snapshot["rates"]["asOf"], NOW)
+        self.assertNotIn("burns", snapshot.get("refreshStatus", {}))
 
     def test_shared_flag_collectors_run_and_clear_missing_source_errors(self):
         snapshot, _ = self.run_refresh()
