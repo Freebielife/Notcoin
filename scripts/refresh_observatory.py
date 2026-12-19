@@ -40,7 +40,7 @@ def save(snapshot: dict) -> None:
     os.replace(temp, SNAPSHOT)
 
 
-def refresh() -> dict:
+def refresh(*, market_only=False) -> dict:
     now = int(time.time())
     snap = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     if snap.get("schema") != 1 or snap.get("token") != assets.MASTER:
@@ -83,6 +83,13 @@ def refresh() -> dict:
             print(key, "UNAVAILABLE", type(exc).__name__, str(exc)[:200], flush=True)
 
     stage("holders", lambda _: {**assets.holders(), "asOf": now})
+    stage("trades", lambda previous: trades.collect(previous, now - trade_history.YEAR,
+                                                      now, max_pages=35))
+    if market_only:
+        stage("rates", lambda _: {"asOf": now, "rows": trades.rates()}, interval=6*3600)
+        save(snap)
+        print("Market checkpoint ready; supplementary sections retain their original timestamps", flush=True)
+        return snap
     if service_registry.update(snap, now, {**observatory.KNOWN_SERVICES, **observatory.USER_DECLARED_SERVICES}):
         errors.add("serviceRegistry")
     else:
@@ -97,8 +104,6 @@ def refresh() -> dict:
     stage("burns", collect_burns, interval=1800)
     stage("zeroBurns", lambda previous: observatory.zero_burns(previous, now),
           interval=6*3600)
-    stage("trades", lambda previous: trades.collect(previous, now - trade_history.YEAR,
-                                                      now, max_pages=35))
     if trade_history.refresh(snap, now, save=save):
         errors.add("tradeHistory")
     else:
@@ -129,5 +134,5 @@ def refresh() -> dict:
 
 if __name__ == "__main__":
     import sys
-    result = refresh()
+    result = refresh(market_only="--market-only" in sys.argv)
     sys.exit(bool(set(result.get("errors", [])) & {"holders", "trades", "rates"}))
