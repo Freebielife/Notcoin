@@ -28,7 +28,14 @@ def fetch(path, attempts=3, *, api=API):
                 raise
             if attempt + 1 == attempts:
                 raise
-            time.sleep(2 ** (attempt + 1))
+            delay = 2 ** (attempt + 1)
+            if isinstance(error, HTTPError) and error.code == 429:
+                retry_after = error.headers.get("Retry-After", "") if error.headers else ""
+                if retry_after.isdigit():
+                    if int(retry_after) > 30:
+                        raise
+                    delay = max(delay, int(retry_after))
+            time.sleep(delay)
 
 
 def raw_address(value):

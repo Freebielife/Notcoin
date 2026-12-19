@@ -31,6 +31,9 @@ def publish(root: Path, branch: str = "main", retries: int = 3) -> None:
     if retries < 1 or retries > 5:
         raise PublishError("Invalid publication retry count")
 
+    client = root / "data/client-snapshot.json"
+    if client.exists():
+        command(root, "git", "add", "--", "data/client-snapshot.json")
     command(root, "git", "config", "user.name", "github-actions[bot]")
     command(root, "git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
     command(root, "git", "add", "--", "data/snapshot.json", "index.html")
@@ -58,6 +61,8 @@ def publish(root: Path, branch: str = "main", retries: int = 3) -> None:
             command(root, sys.executable, "build.py")
             command(root, sys.executable, "verify.py")
             command(root, "git", "add", "--", "index.html")
+            if client.exists():
+                command(root, "git", "add", "--", "data/client-snapshot.json")
             if command(root, "git", "diff", "--cached", "--quiet", allow_failure=True).returncode != 0:
                 command(root, "git", "commit", "-m", "Rebuild NOT page after upstream changes")
         push = command(root, "git", "push", "origin", "HEAD:refs/heads/main", allow_failure=True)

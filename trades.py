@@ -129,21 +129,35 @@ def collect(previous, cutoff, now, max_pages=180):
     # Bootstrap a bounded recent window; the separate backfill extends it.
     start = max(cutoff, previous["asOf"] - 6 * 3600) if previous.get("asOf") else max(cutoff, now - 86400)
     history = previous.get("rows", [])
-    rows = {row["tx"]: row for row in history if cutoff <= row["time"] < start}
+    rows = {row["tx"]: row for row in history if cutoff <= row["time"] <= now}
     verified = {row["tx"]: row for row in history if row.get("priceSource") == "dedust_pool_event"}
     coverage = dict(previous.get('coveredPools', {}))
+    failed = []
+    pool_times = dict(previous.get('poolAsOf', {}))
+    succeeded = 0
     for pool in POOLS:
         # Newly configured pools need an independent recent window; never inherit old coverage.
         legacy = previous.get('since') if QUOTES.get(pool,"TON") != "USDT" or any(r.get('pool') == pool for r in previous.get('rows', [])) else None
         pool_start = start if pool in coverage or legacy else max(cutoff, now - 86400)
-        fresh, _ = collect_pool(pool, pool_start, now, max_pages, verified)
+        try:
+            fresh, _ = collect_pool(pool, pool_start, now, max_pages, verified)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
+            failed.append(pool)
+            pool_times.setdefault(pool, previous.get("asOf", 0))
+            print("Trade pool unavailable:", pool, type(error).__name__, flush=True)
+            continue
+        succeeded += 1
+        pool_times[pool] = now
         coverage[pool] = min(coverage.get(pool, legacy or pool_start), pool_start)
         for tx, row in fresh.items():
             if tx not in rows or pool == PRIMARY:
                 rows[tx] = row
+    if not succeeded:
+        raise RuntimeError("All trade pools unavailable; retaining previous snapshot")
     since = max(cutoff, max(coverage.values()))
     return {"rows": sorted(rows.values(), key=lambda r: (r["time"], int(r["lt"]), r["tx"]), reverse=True),
-            "since": since, "asOf": now, "coveredPools": coverage}
+            "since": since, "asOf": now, "coveredPools": coverage,
+            "poolAsOf": pool_times, "failed": failed, "complete": not failed}
 
 
 def rates():

@@ -1123,7 +1123,7 @@ function renderChartControls(){
    try{localStorage.setItem("observatory-notcoin-2f956143c461-currency",currency)}catch{}
    renderChartControls();chart();
  });
- select("periods",t("periodNames"),period,i=>{period=i;renderChartControls();chart()});
+ select("periods",t("periodNames"),period,i=>{period=i;renderChartControls();chart();if(snapshot.offlinePreview&&snapshot.trades?.since>snapshot.trades.asOf-ranges[i])refresh({full:true})});
 }
 
 function renderBurnSummary(){

@@ -25,17 +25,18 @@
     if(Object.keys(current.badges?.sources||{}).some(key=>!s.badges?.sources?.[key])) return false;
     return true;
   }
-  function createSnapshotLoader({getSnapshot,applySnapshot,onState,fetchImpl=globalThis.fetch,timeoutMs=20000,retryDelayMs=1500}){
+  function createSnapshotLoader({getSnapshot,applySnapshot,onState,fetchImpl=globalThis.fetch,timeoutMs=60000,retryDelayMs=1500}){
     const sources=[
-      {url:'https://raw.githubusercontent.com/Freebielife/Notcoin/main/data/snapshot.json'},
-      {url:'https://api.github.com/repos/Freebielife/Notcoin/contents/data/snapshot.json?ref=main',headers:{Accept:'application/vnd.github.raw+json'}}
+      {url:'https://raw.githubusercontent.com/Freebielife/Notcoin/main/data/client-snapshot.json'},
+      {url:'https://api.github.com/repos/Freebielife/Notcoin/contents/data/client-snapshot.json?ref=main',headers:{Accept:'application/vnd.github.raw+json'}}
     ];
-    let pending=null;
+    let pending=null, fullHistory=false;
     async function request(source){
       const controller=new AbortController();
       const timeout=setTimeout(()=>controller.abort(),timeoutMs);
       try{
-        const url=source.url+(source.url.includes('?')?'&':'?')+'v='+Date.now();
+        const sourceUrl=fullHistory?source.url.replace('client-snapshot.json','snapshot.json'):source.url;
+        const url=sourceUrl+(source.url.includes('?')?'&':'?')+'v='+Date.now();
         const res=await fetchImpl(url,{signal:controller.signal,cache:'no-store',headers:source.headers});
         if(!res.ok) throw new Error('HTTP '+res.status);
         const next=await res.json();
@@ -58,7 +59,8 @@
       onState({phase:'error'});
       return false;
     }
-    return function refresh(){
+    return function refresh(options={}){
+      if(options.full)fullHistory=true;
       if(pending) return pending;
       pending=run().finally(()=>{pending=null;});
       return pending;
