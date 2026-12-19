@@ -60,7 +60,10 @@
       return false;
     }
     return function refresh(options={}){
-      if(options.full)fullHistory=true;
+      if(options.full&&!fullHistory){
+        fullHistory=true;
+        if(pending)return pending.then(()=>refresh());
+      }
       if(pending) return pending;
       pending=run().finally(()=>{pending=null;});
       return pending;

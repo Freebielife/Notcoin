@@ -38,8 +38,8 @@ def dedust_ton_swap(tx, pool, kind, jetton, wallet):
             token_master = f'{address["workchain_id"]}:{address["address"]}'.lower()
             token_key, ton_key = ("amount_in", "amount_out") if kind == "sell" else ("amount_out", "amount_in")
             if (token_master == MASTER_RAW and body["field4"]["sender_addr"] == wallet
-                    and int(body[token_key]) == int(jetton) and int(body[ton_key]) > 0):
-                matches.append((body[ton_key], transaction["hash"]))
+                    and int(body[token_key]) > 0 and int(body[ton_key]) > 0):
+                matches.append((body[ton_key], transaction["hash"], body[token_key]))
     if len(matches) != 1:
         raise ValueError(f"Expected one matching on-chain DeDust swap for {tx}")
     return matches[0]
@@ -80,11 +80,13 @@ def swap_rows(event, pool, verified=None):
             prior = (verified or {}).get(tx)
             if (prior and prior.get("priceSource") == "dedust_pool_event"
                     and prior["pool"] == pool and prior["kind"] == kind
-                    and prior["tokenAmount"] == token_amount(jetton) and prior["wallet"] == wallet
+                    and prior["wallet"] == wallet
                     and prior["time"] == int(event["timestamp"])):
                 yield prior
                 continue
-            gram, pool_tx = dedust_ton_swap(tx, pool, kind, jetton, wallet)
+            # Aggregated JettonSwap amounts may span a routed arbitrage.
+            # Price both assets using this pool's confirmed event only.
+            gram, pool_tx, jetton = dedust_ton_swap(tx, pool, kind, jetton, wallet)
         jetton = token_amount(jetton)
         quote_amount = native_amount(gram) if gram is not None else format(Decimal(int(quote)) / 1000000, '.6f')
         if jetton != "0" and float(quote_amount) > 0:
