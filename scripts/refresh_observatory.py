@@ -84,7 +84,7 @@ def refresh(*, market_only=False) -> dict:
 
     stage("holders", lambda _: {**assets.holders(), "asOf": now})
     stage("trades", lambda previous: trades.collect(previous, now - trade_history.YEAR,
-                                                      now, max_pages=35))
+                                                      now, max_pages=35, primary_only=market_only))
     if market_only:
         stage("rates", lambda _: {"asOf": now, "rows": trades.rates()}, interval=6*3600)
         save(snap)

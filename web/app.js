@@ -704,7 +704,7 @@ function stats(){
    [t("people"),count(buys)+" / "+count(sells),t("buyers")+" / "+t("sellersLabel"),trades,""],
    [t("burnedTotal"),format(sum(within(burns),"tokenAmount")),t("events")+" · "+within(burns).length,burns,"burn"]];
  $("stats").replaceChildren(...values.map(([label,value,detail,source,cls])=>{
-   const complete=source&&source.since<=source.asOf-day, item=el("div",undefined,"stat");
+   const complete=source&&source.complete!==false&&source.since<=source.asOf-day, item=el("div",undefined,"stat");
    const heading=el("span",undefined,"statHeading "+cls);
    heading.append(document.createTextNode(label));
    if(cls==="buy"||cls==="sell")heading.append(trendMark(cls));
@@ -1210,7 +1210,8 @@ function renderSyncStatus(){
  const result=loading?(ru?"Проверяем…":"Checking…"):failed?(ru?"Ошибка проверки":"Refresh failed"):"";
  const tradeAge=(ru?"Сделки проверены ":"Trades checked ")+stamp(snapshot.trades?.asOf);
  const incomplete=(snapshot.errors||[]).length?(ru?"Частичные данные: ":"Partial data: ")+snapshot.errors.join(", "):"";
- $("syncStatus").textContent=[fresh,tradeAge,incomplete,result].filter(Boolean).join(" · ");
+ const pendingPools=snapshot.trades?.pendingPools?.length?(ru?"Другие торговые пулы ожидают проверки":"Other trading pools await verification"):"";
+ $("syncStatus").textContent=[fresh,tradeAge,incomplete,pendingPools,result].filter(Boolean).join(" · ");
  $("refreshData").textContent=ru?"Обновить":"Refresh";
  $("refreshData").disabled=loading;
 }

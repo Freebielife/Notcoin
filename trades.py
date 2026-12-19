@@ -127,7 +127,7 @@ def collect_pool(pool, start, end, max_pages, verified=None):
     raise RuntimeError(f"Pool history page limit reached: {pool}")
 
 
-def collect(previous, cutoff, now, max_pages=180):
+def collect(previous, cutoff, now, max_pages=180, *, primary_only=False):
     # Bootstrap a bounded recent window; the separate backfill extends it.
     start = max(cutoff, previous["asOf"] - 6 * 3600) if previous.get("asOf") else max(cutoff, now - 86400)
     history = previous.get("rows", [])
@@ -135,12 +135,16 @@ def collect(previous, cutoff, now, max_pages=180):
     verified = {row["tx"]: row for row in history if row.get("priceSource") == "dedust_pool_event"}
     coverage = dict(previous.get('coveredPools', {}))
     failed = []
-    pool_times = dict(previous.get('poolAsOf', {}))
+    pool_times = {pool: previous.get('poolAsOf', {}).get(pool, previous.get('asOf', 0)) for pool in POOLS}
+    selected = (PRIMARY,) if primary_only else tuple(POOLS)
+    pending = [pool for pool in POOLS if pool not in selected]
     succeeded = 0
-    for pool in POOLS:
+    for pool in selected:
         # Newly configured pools need an independent recent window; never inherit old coverage.
         legacy = previous.get('since') if QUOTES.get(pool,"TON") != "USDT" or any(r.get('pool') == pool for r in previous.get('rows', [])) else None
         pool_start = start if pool in coverage or legacy else max(cutoff, now - 86400)
+        if pool in previous.get("poolAsOf", {}) and pool_times[pool]:
+            pool_start = max(cutoff, pool_times[pool] - 6*3600)
         try:
             fresh, _ = collect_pool(pool, pool_start, now, max_pages, verified)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
@@ -159,7 +163,8 @@ def collect(previous, cutoff, now, max_pages=180):
     since = max(cutoff, max(coverage.values()))
     return {"rows": sorted(rows.values(), key=lambda r: (r["time"], int(r["lt"]), r["tx"]), reverse=True),
             "since": since, "asOf": now, "coveredPools": coverage,
-            "poolAsOf": pool_times, "failed": failed, "complete": not failed}
+            "poolAsOf": pool_times, "failed": failed, "pendingPools": pending,
+            "complete": not failed and not pending}
 
 
 def rates():
