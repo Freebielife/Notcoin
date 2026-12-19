@@ -38,7 +38,7 @@
       points.push({time:end,cap:result.latestCap,row:latest});
     }
     if(!points.length)return result;
-    result.partial=startingCap===null || snapshot.trades.since>start || missingRate;
+    result.partial=snapshot.trades.complete===false || startingCap===null || snapshot.trades.since>start || missingRate;
     result.low=points.reduce((min,p)=>Math.min(min,p.cap),Infinity); result.high=points.reduce((max,p)=>Math.max(max,p.cap),0);
     const first=points[0], last=points.at(-1);
     if(points.length>1||(!result.partial&&before)) result.change=(last.cap/first.cap-1)*100;

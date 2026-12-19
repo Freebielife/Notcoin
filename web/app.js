@@ -1123,7 +1123,7 @@ function renderChartControls(){
    try{localStorage.setItem("observatory-notcoin-2f956143c461-currency",currency)}catch{}
    renderChartControls();chart();
  });
- select("periods",t("periodNames"),period,i=>{period=i;renderChartControls();chart()});
+ select("periods",t("periodNames"),period,i=>{period=i;renderChartControls();chart();if(snapshot.offlinePreview&&snapshot.trades?.since>snapshot.trades.asOf-ranges[i])refresh({full:true})});
 }
 
 function renderBurnSummary(){
@@ -1208,7 +1208,9 @@ function renderSyncStatus(){
  const ru=lang==="ru", loading=syncState.phase==="loading", failed=syncState.phase==="error";
  const fresh=snapshot.updated>1?(ru?"Данные обновлены ":"Data updated ")+stamp(snapshot.updated):(ru?"Нет данных":"No data");
  const result=loading?(ru?"Проверяем…":"Checking…"):failed?(ru?"Ошибка проверки":"Refresh failed"):"";
- $("syncStatus").textContent=[fresh,result].filter(Boolean).join(" · ");
+ const tradeAge=(ru?"Сделки проверены ":"Trades checked ")+stamp(snapshot.trades?.asOf);
+ const incomplete=(snapshot.errors||[]).length?(ru?"Частичные данные: ":"Partial data: ")+snapshot.errors.join(", "):"";
+ $("syncStatus").textContent=[fresh,tradeAge,incomplete,result].filter(Boolean).join(" · ");
  $("refreshData").textContent=ru?"Обновить":"Refresh";
  $("refreshData").disabled=loading;
 }

@@ -38,8 +38,8 @@ def dedust_ton_swap(tx, pool, kind, jetton, wallet):
             token_master = f'{address["workchain_id"]}:{address["address"]}'.lower()
             token_key, ton_key = ("amount_in", "amount_out") if kind == "sell" else ("amount_out", "amount_in")
             if (token_master == MASTER_RAW and body["field4"]["sender_addr"] == wallet
-                    and int(body[token_key]) == int(jetton) and int(body[ton_key]) > 0):
-                matches.append((body[ton_key], transaction["hash"]))
+                    and int(body[token_key]) > 0 and int(body[ton_key]) > 0):
+                matches.append((body[ton_key], transaction["hash"], body[token_key]))
     if len(matches) != 1:
         raise ValueError(f"Expected one matching on-chain DeDust swap for {tx}")
     return matches[0]
@@ -80,11 +80,13 @@ def swap_rows(event, pool, verified=None):
             prior = (verified or {}).get(tx)
             if (prior and prior.get("priceSource") == "dedust_pool_event"
                     and prior["pool"] == pool and prior["kind"] == kind
-                    and prior["tokenAmount"] == token_amount(jetton) and prior["wallet"] == wallet
+                    and prior["wallet"] == wallet
                     and prior["time"] == int(event["timestamp"])):
                 yield prior
                 continue
-            gram, pool_tx = dedust_ton_swap(tx, pool, kind, jetton, wallet)
+            # Aggregated JettonSwap amounts may span a routed arbitrage.
+            # Price both assets using this pool's confirmed event only.
+            gram, pool_tx, jetton = dedust_ton_swap(tx, pool, kind, jetton, wallet)
         jetton = token_amount(jetton)
         quote_amount = native_amount(gram) if gram is not None else format(Decimal(int(quote)) / 1000000, '.6f')
         if jetton != "0" and float(quote_amount) > 0:
@@ -129,21 +131,35 @@ def collect(previous, cutoff, now, max_pages=180):
     # Bootstrap a bounded recent window; the separate backfill extends it.
     start = max(cutoff, previous["asOf"] - 6 * 3600) if previous.get("asOf") else max(cutoff, now - 86400)
     history = previous.get("rows", [])
-    rows = {row["tx"]: row for row in history if cutoff <= row["time"] < start}
+    rows = {row["tx"]: row for row in history if cutoff <= row["time"] <= now}
     verified = {row["tx"]: row for row in history if row.get("priceSource") == "dedust_pool_event"}
     coverage = dict(previous.get('coveredPools', {}))
+    failed = []
+    pool_times = dict(previous.get('poolAsOf', {}))
+    succeeded = 0
     for pool in POOLS:
         # Newly configured pools need an independent recent window; never inherit old coverage.
         legacy = previous.get('since') if QUOTES.get(pool,"TON") != "USDT" or any(r.get('pool') == pool for r in previous.get('rows', [])) else None
         pool_start = start if pool in coverage or legacy else max(cutoff, now - 86400)
-        fresh, _ = collect_pool(pool, pool_start, now, max_pages, verified)
+        try:
+            fresh, _ = collect_pool(pool, pool_start, now, max_pages, verified)
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
+            failed.append(pool)
+            pool_times.setdefault(pool, previous.get("asOf", 0))
+            print("Trade pool unavailable:", pool, type(error).__name__, flush=True)
+            continue
+        succeeded += 1
+        pool_times[pool] = now
         coverage[pool] = min(coverage.get(pool, legacy or pool_start), pool_start)
         for tx, row in fresh.items():
             if tx not in rows or pool == PRIMARY:
                 rows[tx] = row
+    if not succeeded:
+        raise RuntimeError("All trade pools unavailable; retaining previous snapshot")
     since = max(cutoff, max(coverage.values()))
     return {"rows": sorted(rows.values(), key=lambda r: (r["time"], int(r["lt"]), r["tx"]), reverse=True),
-            "since": since, "asOf": now, "coveredPools": coverage}
+            "since": since, "asOf": now, "coveredPools": coverage,
+            "poolAsOf": pool_times, "failed": failed, "complete": not failed}
 
 
 def rates():

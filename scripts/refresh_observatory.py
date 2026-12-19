@@ -128,4 +128,6 @@ def refresh() -> dict:
 
 
 if __name__ == "__main__":
-    refresh()
+    import sys
+    result = refresh()
+    sys.exit(bool(set(result.get("errors", [])) & {"holders", "trades", "rates"}))
