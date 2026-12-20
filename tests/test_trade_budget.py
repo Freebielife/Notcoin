@@ -36,3 +36,15 @@ class BudgetTests(unittest.TestCase):
     def test_full_outage_keeps_previous_rows_and_timestamp(self):
         with patch.object(trades,'collect_pool',side_effect=OSError('offline')):
             with self.assertRaises(RuntimeError):trades.collect({'asOf':150,'since':100,'rows':[]},1,200)
+
+    def test_missing_dex_does_not_inherit_another_pools_year_of_coverage(self):
+        now=2000000000
+        prior={"asOf":now-60,"since":now-366*86400,
+               "rows":[{"pool":"primary","tx":"old","time":now-100*86400,"lt":"1"}]}
+        with patch.dict(trades.POOLS,{"primary":("stonfi","STON.fi"),"uncovered":("dedust","DeDust")},clear=True), \
+             patch.object(trades,"PRIMARY","primary"), \
+             patch.object(trades,"collect_pool",side_effect=lambda pool,start,*args:({},start)):
+            result=trades.collect(prior,now-366*86400,now)
+        self.assertEqual(result['coveredPools']['primary'],prior['since'])
+        self.assertEqual(result['coveredPools']['uncovered'],now-86400)
+        self.assertEqual(result['since'],now-86400)

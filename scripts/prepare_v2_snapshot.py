@@ -34,7 +34,7 @@ def prepare(root, snapshot):
         atomic(path,archive)
         section['rows']=[r for r in section['rows'] if r not in legacy]
         changed=True
-    if section.get('asOf') and (legacy or snapshot.get('dataMigrations',{}).get('dedustPoolEvents')!=1):
+    if section.get('asOf') and (legacy or snapshot.get('dataMigrations',{}).get('dedustPoolEvents')!=2):
         section['complete']=False
         history=snapshot.setdefault('tradeHistory',{})
         states=history.setdefault('byPool',{})
@@ -50,7 +50,7 @@ def prepare(root, snapshot):
                                   'complete':section['since']<=section['asOf']-366*86400}
         history['complete']=False
         section['complete']=False
-        snapshot.setdefault('dataMigrations',{})['dedustPoolEvents']=1
+        snapshot.setdefault('dataMigrations',{})['dedustPoolEvents']=2
         snapshot['errors']=sorted(set(snapshot.get('errors',[]))|{'tradeHistory'})
         changed=True
     seed=root/'data/pool-crosscheck.json'
