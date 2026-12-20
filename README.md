@@ -124,3 +124,8 @@ The full old snapshot remains recoverable at the pre-migration main commit.
 The source-attributed Tonkeeper address book and Binance/Bybit owner labels remain.
 The single-page bundle has a 2.5 MB hard cap; full history is hosted on GitHub.
 
+
+
+## V2 completion, 20 December 2026
+
+See [release details and data limitations](docs/V2-20261220.md) and the [canonical change specification](docs/TON-observatories-changes.md). Run `python3 qa/v2_acceptance.py` after building for mobile/desktop and offline acceptance.

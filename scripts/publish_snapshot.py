@@ -31,6 +31,9 @@ def publish(root: Path, branch: str = "main", retries: int = 3) -> None:
     if retries < 1 or retries > 5:
         raise PublishError("Invalid publication retry count")
 
+    archive = root / "data/legacy-unverified-dedust.json"
+    if archive.exists():
+        command(root, "git", "add", "--", "data/legacy-unverified-dedust.json")
     client = root / "data/client-snapshot.json"
     if client.exists():
         command(root, "git", "add", "--", "data/client-snapshot.json")
