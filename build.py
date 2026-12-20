@@ -7,6 +7,7 @@ from scripts.icon_pack import embedded_script
 from scripts.project_runtime import publish_html, read_project, DEFAULT_MAX_HTML_BYTES
 from scripts.offline_snapshot import fit_snapshot
 from scripts.client_snapshot import write_client_snapshot
+from scripts.prepare_v2_snapshot import prepare
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -41,7 +42,7 @@ if (WEB / "project-background.webp").exists():
     background = "data:image/webp;base64," + base64.b64encode(
         (WEB / "project-background.webp").read_bytes()).decode("ascii")
 template = template.replace("__PROJECT_ART__", art).replace("__PROJECT_BG__", background)
-snapshot = json.loads((ROOT / "data/snapshot.json").read_text())
+snapshot = prepare(ROOT, json.loads((ROOT / "data/snapshot.json").read_text()))
 limit = read_project(ROOT).get("max_html_bytes", DEFAULT_MAX_HTML_BYTES)
 build_id = hashlib.sha256((template + json.dumps(snapshot, sort_keys=True, ensure_ascii=False)).encode("utf-8")).hexdigest()[:10]
 template = template.replace("__BUILD_ID__", build_id)

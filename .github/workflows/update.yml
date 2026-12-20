@@ -34,6 +34,11 @@ jobs:
           python3 -m unittest discover -s tests -p "test_*.py"
           node --check web/app.js
           node --test tests/*.test.cjs
+      - name: Publish tested layout before slow external sources
+        run: |
+          python3 build.py
+          python3 verify.py
+          python3 scripts/publish_snapshot.py
       - name: Collect current market data
         id: collect
         continue-on-error: true
@@ -57,7 +62,7 @@ jobs:
       - name: Collect supplementary on-chain data
         id: enrich
         continue-on-error: true
-        run: python3 -m scripts.refresh_observatory
+        run: python3 -m scripts.refresh_observatory --supplementary-only
       - name: Publish available supplementary data
         run: |
           python3 build.py
