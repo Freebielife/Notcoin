@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 
 from assets import MASTER_RAW, fetch, raw_address, token_amount, native_amount
 from scripts.project_runtime import canonical_address
+from scripts.request_budget import budget, remaining, pause
 
 PRIMARY = 'EQCaY8Ifl2S6lRBMBJeY35LIuMXPc8JfItWG4tl7lBGrSoR2'
 USDT = "0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe"
@@ -102,29 +103,45 @@ def swap_rows(event, pool, verified=None):
 
 
 def collect_pool(pool, start, end, max_pages, verified=None):
-    rows = {}
-    before = None
-    for _ in range(max_pages):
-        params = {"limit": 100}
-        if before is not None:
-            params["before_lt"] = before
-        path = f"/accounts/{pool}/events?" + urlencode(params)
-        page = fetch(path)
-        events = page["events"]
-        for event in events:
-            if start <= event["timestamp"] <= end:
-                for row in swap_rows(event, pool, verified):
-                    rows[row["tx"]] = row
-        if not events or min(e["timestamp"] for e in events) < start:
-            return rows, start
-        cursor = int(page["next_from"])
-        if not cursor:
-            return rows, start
-        if before is not None and cursor >= before:
-            raise ValueError("Pool event cursor did not advance")
-        before = cursor
-        time.sleep(1)
-    raise RuntimeError(f"Pool history page limit reached: {pool}")
+    rows, before, floor = {}, None, end
+    with budget(90):
+        for _ in range(max_pages):
+            try:
+                remaining()
+                params = {"limit": 20}
+                if before is not None:
+                    params["before_lt"] = before
+                page = fetch(f"/accounts/{pool}/events?" + urlencode(params), attempts=2)
+                events = page["events"]
+                if not isinstance(events, list):
+                    raise ValueError("Malformed trade page")
+                cursor = int(page.get("next_from") or 0)
+                if not events and cursor:
+                    raise ValueError("Empty page with continuation")
+                if before is not None and cursor >= before:
+                    raise ValueError("Pool event cursor did not advance")
+                additions = {}
+                for event in events:
+                    if event["in_progress"]:
+                        raise RuntimeError("Unfinalized trade page")
+                    if start <= event["timestamp"] <= end:
+                        remaining()
+                        for row in swap_rows(event, pool, verified):
+                            additions[row["tx"]] = row
+                # Only whole, verified pages contribute coverage.
+                rows.update(additions)
+                oldest = min((e["timestamp"] for e in events), default=start)
+                floor = min(floor, oldest)
+                if not events or oldest < start or not cursor:
+                    return rows, start
+                before = cursor
+                pause(1.05)
+            except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+                if floor < end:
+                    # Exclude the oldest second: it may continue on the next page.
+                    return rows, max(start, floor + 1)
+                raise
+    return rows, max(start, floor + 1)
 
 
 def collect(previous, cutoff, now, max_pages=180):
@@ -140,9 +157,10 @@ def collect(previous, cutoff, now, max_pages=180):
     for pool in POOLS:
         # Newly configured pools need an independent recent window; never inherit old coverage.
         legacy = previous.get('since') if QUOTES.get(pool,"TON") != "USDT" or any(r.get('pool') == pool for r in previous.get('rows', [])) else None
-        pool_start = start if pool in coverage or legacy else max(cutoff, now - 86400)
+        prior_asof = previous.get("poolAsOf", {}).get(pool, previous.get("asOf", now - 86400))
+        pool_start = max(cutoff, prior_asof - 3600) if pool in coverage or legacy else max(cutoff, now - 86400)
         try:
-            fresh, _ = collect_pool(pool, pool_start, now, max_pages, verified)
+            fresh, scanned_since = collect_pool(pool, pool_start, now, max_pages, verified)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
             failed.append(pool)
             pool_times.setdefault(pool, previous.get("asOf", 0))
@@ -150,13 +168,17 @@ def collect(previous, cutoff, now, max_pages=180):
             continue
         succeeded += 1
         pool_times[pool] = now
-        coverage[pool] = min(coverage.get(pool, legacy or pool_start), pool_start)
+        if scanned_since > pool_start:
+            failed.append(pool)
+            coverage[pool] = scanned_since
+        else:
+            coverage[pool] = min(coverage.get(pool, legacy or pool_start), pool_start)
         for tx, row in fresh.items():
             if tx not in rows or pool == PRIMARY:
                 rows[tx] = row
     if not succeeded:
         raise RuntimeError("All trade pools unavailable; retaining previous snapshot")
-    since = max(cutoff, max(coverage.values()))
+    since = max(cutoff, max(coverage.get(pool, now) for pool in POOLS))
     return {"rows": sorted(rows.values(), key=lambda r: (r["time"], int(r["lt"]), r["tx"]), reverse=True),
             "since": since, "asOf": now, "coveredPools": coverage,
             "poolAsOf": pool_times, "failed": failed, "complete": not failed}

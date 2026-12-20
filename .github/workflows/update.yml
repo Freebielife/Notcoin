@@ -57,7 +57,7 @@ jobs:
       - name: Collect supplementary on-chain data
         id: enrich
         continue-on-error: true
-        run: python3 -m scripts.refresh_observatory
+        run: python3 -m scripts.refresh_observatory --supplementary-only
       - name: Publish available supplementary data
         run: |
           python3 build.py

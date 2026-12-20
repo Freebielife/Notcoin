@@ -1,7 +1,7 @@
 name: Refresh mobile acceptance
 on:
   push:
-    branches: [main, repair/refresh-20261219]
+    branches: [main, "repair/**"]
     paths: ['web/**', 'site/**', 'scripts/**', 'tests/**', 'qa/**', '*.py', '.github/workflows/refresh-qa.yml']
   workflow_dispatch:
 permissions:
@@ -32,4 +32,6 @@ jobs:
           pip install playwright==1.58.0
           python -m playwright install --with-deps chromium
       - name: Mobile, links, refresh and offline acceptance
-        run: python qa/refresh_mobile.py
+        run: |
+          python qa/refresh_mobile.py
+          python qa/v2_acceptance.py

@@ -29,7 +29,7 @@ const {chromium}=require('playwright');
    assert.equal(urls[0],urls[1],'Same approved deep link twice');
    assert.ok(urls[0].endsWith('EQAvlWFDxGF2lXm67y4yzC17wYKD9A0guwPkMs1gOsM__NOT'),
     'Kito Trade must preselect real NOT jetton');
-   assert.equal(await page.locator('#discoveredPools details').count(),4,'4 collapsible DEX groups');
+   assert.ok(await page.locator('#discoveredPools details').count()>=4,'4 main groups plus discovered DEXes');
    assert.equal(await page.locator('#discoveredPools details[open]').count(),0,'All DEX groups closed initially');
    await page.locator('#discoveredPools details summary').first().click();
    assert.equal(await page.locator('#discoveredPools details[open]').count(),1);

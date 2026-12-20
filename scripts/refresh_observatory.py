@@ -16,6 +16,7 @@ import assets
 import service_registry
 import observatory
 from scripts import notcoin_contracts
+from scripts.request_budget import budget
 import pools
 import supply
 import trades
@@ -40,7 +41,7 @@ def save(snapshot: dict) -> None:
     os.replace(temp, SNAPSHOT)
 
 
-def refresh(*, market_only=False) -> dict:
+def refresh(*, market_only=False, supplementary_only=False) -> dict:
     now = int(time.time())
     snap = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     if snap.get("schema") != 1 or snap.get("token") != assets.MASTER:
@@ -58,7 +59,8 @@ def refresh(*, market_only=False) -> dict:
             return
         snap["refreshStatus"][key] = {"attemptedAt": now, "ok": None}
         try:
-            result = read(prior)
+            with budget(90 if key != "trades" else 300):
+                result = read(prior)
             if not isinstance(result, dict) or int(result.get("asOf", 0)) <= 0:
                 raise ValueError(key + " response must have a verified asOf")
             if key == "holders" and not result.get("holders"):
@@ -82,14 +84,15 @@ def refresh(*, market_only=False) -> dict:
             snap["errors"] = sorted(errors)
             print(key, "UNAVAILABLE", type(exc).__name__, str(exc)[:200], flush=True)
 
-    stage("holders", lambda _: {**assets.holders(), "asOf": now})
-    stage("trades", lambda previous: trades.collect(previous, now - trade_history.YEAR,
-                                                      now, max_pages=35))
-    if market_only:
-        stage("rates", lambda _: {"asOf": now, "rows": trades.rates()}, interval=6*3600)
-        save(snap)
-        print("Market checkpoint ready; supplementary sections retain their original timestamps", flush=True)
-        return snap
+    if not supplementary_only:
+        stage("holders", lambda _: {**assets.holders(), "asOf": now})
+        stage("trades", lambda previous: trades.collect(previous, now - trade_history.YEAR,
+                                                          now, max_pages=35))
+        if market_only:
+            stage("rates", lambda _: {"asOf": now, "rows": trades.rates()}, interval=6*3600)
+            save(snap)
+            print("Market checkpoint ready; supplementary sections retain their original timestamps", flush=True)
+            return snap
     if service_registry.update(snap, now, {**observatory.KNOWN_SERVICES, **observatory.USER_DECLARED_SERVICES}):
         errors.add("serviceRegistry")
     else:
@@ -104,7 +107,9 @@ def refresh(*, market_only=False) -> dict:
     stage("burns", collect_burns, interval=1800)
     stage("zeroBurns", lambda previous: observatory.zero_burns(previous, now),
           interval=6*3600)
-    if trade_history.refresh(snap, now, save=save):
+    with budget(90):
+        history_failed = trade_history.refresh(snap, now, save=save)
+    if history_failed:
         errors.add("tradeHistory")
     else:
         errors.discard("tradeHistory")
@@ -134,5 +139,5 @@ def refresh(*, market_only=False) -> dict:
 
 if __name__ == "__main__":
     import sys
-    result = refresh(market_only="--market-only" in sys.argv)
+    result = refresh(market_only="--market-only" in sys.argv, supplementary_only="--supplementary-only" in sys.argv)
     sys.exit(bool(set(result.get("errors", [])) & {"holders", "trades", "rates"}))

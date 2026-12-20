@@ -4,11 +4,12 @@ import time
 from urllib.parse import urlencode
 
 import trades
+from scripts.request_budget import budget
 
 YEAR = 366 * 86400
 
 
-def refresh(snapshot, now, *, page_budget=4, save=None):
+def _refresh(snapshot, now, *, page_budget=4, save=None):
     """Checkpoint each complete page. Never advance a cursor on a failed page.
 
     Existing rows are retained and use the same swap verifier as recent trades.
@@ -104,3 +105,8 @@ def refresh(snapshot, now, *, page_budget=4, save=None):
     if save:
         save(snapshot)
     return bool(failures)
+
+
+def refresh(snapshot, now, *, page_budget=4, save=None):
+    with budget(180):
+        return _refresh(snapshot, now, page_budget=page_budget, save=save)
