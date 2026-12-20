@@ -843,3 +843,5 @@ html[lang="ru"] .tradeLabelEn,html[lang="en"] .tradeLabelRu{display:none}
 .burnLabel,.burnValue{display:flex;align-items:center;gap:8px;min-width:0}.burnValue strong{overflow-wrap:anywhere}
 .burnValue{justify-content:flex-end;text-align:right}.burnLabel .oldIcon{width:24px;height:24px;flex:0 0 24px}
 @media(max-width:600px){.supplyGrid{grid-template-columns:1fr}.burnLine{align-items:flex-start;flex-direction:column}.burnValue{justify-content:flex-start;text-align:left}}
+
+#holdersMore{color:#d7f1ff}

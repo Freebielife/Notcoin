@@ -1198,15 +1198,16 @@ function resizeChart(){
 if(window.ResizeObserver)new ResizeObserver(resizeChart).observe($("plot"));
 else window.addEventListener("resize",resizeChart);
 function renderSyncStatus(){
- const ru=lang==="ru", loading=syncState.phase==="loading", failed=syncState.phase==="error";
- const fresh=snapshot.updated>1?(ru?"Данные обновлены ":"Data updated ")+stamp(snapshot.updated):(ru?"Нет данных":"No data");
- const result=loading?(ru?"Проверяем…":"Checking…"):failed?(ru?"Ошибка проверки":"Refresh failed"):"";
- const tradeAge=(ru?"Сделки проверены ":"Trades checked ")+stamp(snapshot.trades?.asOf);
- const incomplete=(snapshot.errors||[]).length?(ru?"Частичные данные: ":"Partial data: ")+snapshot.errors.join(", "):"";
- $("syncStatus").textContent=[fresh,tradeAge,incomplete,result].filter(Boolean).join(" · ");
+ const ru=lang==="ru",loading=syncState.phase==="loading",failed=syncState.phase==="error";
+ const date=snapshot.updated>1?new Intl.DateTimeFormat(ru?"ru":"en",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(snapshot.updated*1000)):(ru?"Нет данных":"No data");
+ const partial=(snapshot.errors||[]).length>0;
+ const status=loading?(ru?"Проверяем…":"Checking…"):failed?(ru?"Сохранённый снимок":"Saved snapshot"):partial?(ru?"Частичные данные":"Partial data"):"";
+ $("syncStatus").textContent=[date,status].filter(Boolean).join(" · ");
+ $("syncStatus").title=(ru?"Последние данные: ":"Latest data: ")+stamp(snapshot.updated)+" · "+(ru?"Сделки: ":"Trades: ")+stamp(snapshot.trades?.asOf)+(partial?" · "+snapshot.errors.join(", "):"");
  $("refreshData").textContent=ru?"Обновить":"Refresh";
  $("refreshData").disabled=loading;
 }
+
 const refresh=createSnapshotLoader({
  getSnapshot:()=>snapshot,
  applySnapshot:next=>{
