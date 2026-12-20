@@ -44,3 +44,20 @@ test('USD stays empty without rates and TON remains available',()=>{
  assert.equal(marketCapSeries(s,100,60,'USD').latestCap,null);
  assert.equal(marketCapSeries(s,100).latestCap,10000);
 });
+
+const marketFixture=()=>{
+ const pool=row(1,1).pool,now=Math.floor(Date.now()/1000/60)*60+30;
+ const bars=[{time:now-150,open:2,high:8,low:1,close:3,volume:20,trades:1},{time:now-90,open:3,high:3,low:3,close:3,volume:0,trades:0},{time:now-30,open:3,high:3,low:3,close:3,volume:0,trades:0}];
+ return {token:'NOT',holders:{totalSupply:'100'},market:{token:'NOT',primaryPool:pool,asOf:now,candles:{usd:{minute:{pool,asOf:now,resolution:60,candles:bars}},ton:{minute:{pool,asOf:now,resolution:60,candles:bars.map(r=>({...r,open:r.open*2,high:r.high*2,low:r.low*2,close:r.close*2}))}}}}};
+};
+test('indexed OHLC retains extrema and does not count flat fills as fresh trades',()=>{
+ const s=marketFixture(),d=marketCapSeries(s,120,1,'USD');
+ assert.equal(d.latestCap,300);assert.equal(d.low,100);assert.equal(d.high,800);assert.equal(d.change,50);
+ assert.equal(d.latest.time,s.market.asOf-150);assert.equal(d.tradeCount,1);assert.equal(d.partial,false);
+ assert(d.points.some(p=>p.cap===800));assert(d.points.some(p=>p.cap===100));
+ assert.equal(marketCapSeries(s,120,1,'TON').latestCap,600);
+});
+test('wrong pool and insufficient candle history cannot supply a chart',()=>{
+ const s=marketFixture();assert.equal(marketCapSeries(s,10000,1,'USD').candleRows,undefined);
+ s.market.candles.usd.minute.pool='wrong';assert.equal(marketCapSeries(s,120,1,'USD').candleRows,undefined);
+});

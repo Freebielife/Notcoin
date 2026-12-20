@@ -41,6 +41,18 @@ with sync_playwright() as p:
         assert page.locator('#discoveredPools details[open]').count()==0
         page.locator('#discoveredPools summary').first.click()
         assert page.locator('#discoveredPools details[open]').count()==1
+        # Fresh market totals, primary-pool charts and source-free pool actions.
+        assert page.evaluate("snapshot.market.stats.trades_buy > 0")
+        assert all(value != '—' for value in page.locator('#stats .stat b').all_text_contents()[:3])
+        assert page.evaluate("['TON','USD'].every(c=>ranges.every(d=>marketCapSeries(snapshot,d,60,c).candleRows?.length>0))")
+        assert page.locator('#plot svg').count()==1
+        assert page.locator('#feed .operationRow').count()>0
+        assert page.evaluate("indexedTradeRows().every(r=>r.wallet&&Number.isFinite(r.estimatedTokens)&&r.estimatedTokens>0)")
+        cards=page.locator('.poolCard')
+        assert cards.count()>3
+        assert cards.evaluate_all("ns=>ns.every(n=>n.querySelectorAll('a').length===1&&n.querySelector('a').href.startsWith('https://gram.org/address/'))")
+        assert not cards.evaluate_all("ns=>ns.some(n=>/Swap\\.coffee|GeckoTerminal|Screener|источник|source/i.test(n.textContent))")
+        assert page.locator('a[href*="github.com"]').count()==0
         assert page.locator('#rank .rankingRow').count()==10
         page.locator('#holdersMore').click()
         assert page.locator('#rank .rankingRow').count()==20

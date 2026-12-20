@@ -191,6 +191,8 @@ def merge_swap(section, proof, master=MASTER):
             elif old and tvl is not None and tvl>0 and old.get("liquidityUsd") is not None and abs(tvl-number(old["liquidityUsd"]))>max(1,number(old["liquidityUsd"])*.2):
                 row["indexDisagreement"]=True; conflicts.append(key)
             else: row.pop("indexDisagreement",None)
+            if tvl is not None and tvl>0:
+                row.update(liquidityUsd=tvl,liquidityAsOf=now)
             trade = stats.get(key)
             if trade and normalize_venue(VENUES.get(trade["dex"],trade["dex"]))==dex:
                 addresses = {canonical_address(NATIVE if t["address"]=="native" else t["address"]) for t in trade["tokens"]}

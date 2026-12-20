@@ -18,6 +18,7 @@ import observatory
 from scripts import notcoin_contracts
 from scripts.request_budget import budget
 import pools
+import swap_market
 import supply
 import trades
 import trade_history
@@ -85,6 +86,7 @@ def refresh(*, market_only=False, supplementary_only=False) -> dict:
             print(key, "UNAVAILABLE", type(exc).__name__, str(exc)[:200], flush=True)
 
     if not supplementary_only:
+        stage("market", lambda previous: swap_market.collect(previous, now), interval=900)
         stage("holders", lambda _: {**assets.holders(), "asOf": now})
         stage("trades", lambda previous: trades.collect(previous, now - trade_history.YEAR,
                                                           now, max_pages=35))

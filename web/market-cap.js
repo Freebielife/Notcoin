@@ -1,6 +1,36 @@
 /* Estimated valuation in TON or USD, with no external chart library. */
 (function(root){
+  function candleSeries(snapshot,duration,buckets,currency){
+    const market=snapshot.market,primary=snapshot.methodology?.primary_pool||"EQCaY8Ifl2S6lRBMBJeY35LIuMXPc8JfItWG4tl7lBGrSoR2";
+    const supply=Number(snapshot.holders?.totalSupply);
+    if(!market||market.token!==snapshot.token||market.primaryPool!==primary||!(supply>0)||!Number.isFinite(supply)||!(duration>0))return null;
+    const options=Object.values(market.candles?.[currency.toLowerCase()]||{}).filter(v=>v.pool===primary&&v.asOf>0&&Date.now()/1000-v.asOf<86400&&v.candles?.length).sort((a,b)=>a.resolution-b.resolution);
+    const covering=v=>v.candles[0].time<=v.asOf-duration&&v.candles.at(-1).time+v.resolution>=v.asOf;
+    const section=options.find(covering);
+    if(!section)return null;
+    const end=section.asOf,start=end-duration,resolution=section.resolution;
+    const rows=section.candles.filter(r=>r.time+resolution>start&&r.time<=end);
+    if(!rows.length||rows.some(r=>!['open','high','low','close'].every(k=>Number.isFinite(r[k])&&r[k]>0)||r.low>Math.min(r.open,r.close)||r.high<Math.max(r.open,r.close)))return null;
+    const points=[];
+    for(const r of rows){
+      // OHLC records contain extrema, not their intrabar timestamps. Show both at the bar time.
+      const time=Math.max(start,r.time),finish=Math.min(end,r.time+resolution);
+      points.push({time,cap:r.open*supply},{time,cap:r.low*supply},{time,cap:r.high*supply},{time:finish,cap:r.close*supply});
+    }
+    const groups=new Map();
+    for(const point of points){const key=Math.floor((point.time-start)/duration*buckets);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(point);}
+    const reduced=[];
+    for(const group of groups.values()){
+      const picked=new Set([group[0],group.at(-1),group.reduce((a,b)=>a.cap<b.cap?a:b),group.reduce((a,b)=>a.cap>b.cap?a:b)]);
+      reduced.push(...group.filter(p=>picked.has(p)));
+    }
+    const latest=section.candles.filter(r=>r.time<=end&&r.trades>0).at(-1);
+    return {supply,end,start,latest:latest?{time:latest.time}:null,latestCap:rows.at(-1).close*supply,points:reduced,
+      change:(rows.at(-1).close/rows[0].open-1)*100,partial:false,tradeCount:rows.reduce((n,r)=>n+r.trades,0),
+      low:Math.min(...rows.map(r=>r.low))*supply,high:Math.max(...rows.map(r=>r.high))*supply,candleRows:rows,resolution};
+  }
   function marketCapSeries(snapshot, duration, buckets=60, currency="TON"){
+    const indexed=candleSeries(snapshot,duration,buckets,currency);if(indexed)return indexed;
     const supply=Number(snapshot.holders?.totalSupply), end=Number(snapshot.trades?.asOf), start=end-duration;
     const validSupply=Number.isFinite(supply)&&supply>0;
     const rates=snapshot.rates?.rows||[];
