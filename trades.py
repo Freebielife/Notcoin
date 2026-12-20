@@ -156,7 +156,7 @@ def collect(previous, cutoff, now, max_pages=180):
     succeeded = 0
     for pool in POOLS:
         # Newly configured pools need an independent recent window; never inherit old coverage.
-        legacy = previous.get('since') if QUOTES.get(pool,"TON") != "USDT" or any(r.get('pool') == pool for r in previous.get('rows', [])) else None
+        legacy = previous.get("since") if POOLS[pool][0] != "dedust" and any(r.get("pool") == pool for r in history) else None
         prior_asof = previous.get("poolAsOf", {}).get(pool, previous.get("asOf", now - 86400))
         pool_start = max(cutoff, prior_asof - 3600) if pool in coverage or legacy else max(cutoff, now - 86400)
         try:

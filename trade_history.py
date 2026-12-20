@@ -43,7 +43,8 @@ def _refresh(snapshot, now, *, page_budget=4, save=None):
             used += 1
             state = states[pool]
             before = int(state["beforeLt"])
-            params = {"limit": 100}
+            # Keep a whole proof page small enough for the shared network budget.
+            params = {"limit": 20}
             if before:
                 params["before_lt"] = before
             try:
