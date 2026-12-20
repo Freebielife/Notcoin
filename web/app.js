@@ -361,7 +361,7 @@ function walletIdentity(raw,name,kind,{activity=false, holder=false, verifiedDom
   const identity=snapshot.identity?.byWallet?.[raw];
   const domain=linkedDomain(raw);
   const address=addr(raw,(holder&&serviceRole(raw))||domain||identity?.directoryName||name);
-  if(identity?.roleSource)address.title=(identity.serviceCategory||"service")+" · "+identity.roleSource;
+  if(identity?.roleSource)address.title=identity.serviceCategory||"service";
   address.className="walletAddress "+(kind||"neutral");
   if(!activity&&holder&&kind){
     wrapper.append(el("span",wl(kind==="buy"?"activeBuy":"activeSell"),"walletRole "+kind));
@@ -372,13 +372,7 @@ function walletIdentity(raw,name,kind,{activity=false, holder=false, verifiedDom
     wrapper.classList.add("serviceWallet");
     const service=el("span","·","serviceGear");
     service.title=(lang==="ru"?"Сервисный кошелёк · ":"Service wallet · ")+(identity.role==="unclassified_contract" ? (lang==="ru" ? "Смарт-контракт · назначение неизвестно" : "Smart contract · purpose unverified") : identity.role);
-    if(identity.roleSource==="https://github.com/tonkeeper/ton-assets/blob/main/accounts.json"){
-      service.title+=(lang==="ru"?" · Метка Tonkeeper; открыть источник":" · Tonkeeper label; open source");
-      const proof=el("a");
-      proof.href=identity.roleSource;proof.target="_blank";proof.rel="noopener noreferrer";
-      proof.setAttribute("aria-label",service.title);
-      proof.append(service);wrapper.append(proof);
-    }else wrapper.append(service);
+    wrapper.append(service);
     service.setAttribute("aria-label",service.title);
   }
   appendProjectBadges(wrapper,raw,verifiedDomain,ownsFragment);

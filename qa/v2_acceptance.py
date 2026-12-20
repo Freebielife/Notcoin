@@ -52,7 +52,7 @@ with sync_playwright() as p:
         assert cards.count()>3
         assert cards.evaluate_all("ns=>ns.every(n=>n.querySelectorAll('a').length===1&&n.querySelector('a').href.startsWith('https://gram.org/address/'))")
         assert not cards.evaluate_all("ns=>ns.some(n=>/Swap\\.coffee|GeckoTerminal|Screener|источник|source/i.test(n.textContent))")
-        assert page.locator('a[href*="github.com/Freebielife"]').count()==0
+        assert page.locator('a[href*="github.com"]').count()==0
         assert page.locator('#rank .rankingRow').count()==10
         page.locator('#holdersMore').click()
         assert page.locator('#rank .rankingRow').count()==20
