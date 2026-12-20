@@ -29,6 +29,7 @@ class RefreshSourcesTests(unittest.TestCase):
             patch.object(runner.assets, 'burns', side_effect=OSError('offline') if failed_burn else None,
                          return_value=([], NOW-100)),
             patch.object(runner.observatory, 'zero_burns', return_value={'asOf': NOW, 'rows': []}),
+            patch.object(runner.swap_market, 'collect', return_value={'asOf': NOW}),
             patch.object(runner.trades, 'collect', return_value={'asOf': NOW, 'rows': []}),
             patch.object(runner.trade_history, 'refresh', return_value=False),
             patch.object(runner.trades, 'rates', return_value=[]),

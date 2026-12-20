@@ -62,6 +62,14 @@ def prepare(root, snapshot):
             section['asOf']=max(section.get('asOf',0),proof['checkedAt'])
             snapshot['pools']=section
             changed=True
+    seed=root/'data/swap-market-seed.json'
+    if seed.exists():
+        import swap_market
+        market=swap_market.apply_seed(snapshot.get("market"),json.loads(seed.read_text()))
+        if market!=snapshot.get("market"):
+            snapshot["market"]=market
+            snapshot["updated"]=max(snapshot.get("updated",0),market["asOf"])
+            changed=True
     if changed:
         # Migration changes the interpretation of existing evidence, not its age.
         atomic(root/'data/snapshot.json',snapshot)

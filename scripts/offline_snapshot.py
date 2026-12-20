@@ -17,6 +17,9 @@ def _wallets(snapshot):
         for row in section.get("rows", section.get("holders", [])):
             if row.get("wallet"):
                 wallets.add(row["wallet"])
+    from .project_runtime import canonical_address
+    for row in snapshot.get("market", {}).get("recent", {}).get("rows", []):
+        wallets.add(canonical_address(row["wallet"]))
     for rows in snapshot.get("compactView", {}).get("sellers", {}).values():
         wallets.update(row["wallet"] for row in rows)
     return wallets
