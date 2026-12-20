@@ -704,7 +704,7 @@ function stats(){
    [t("people"),count(buys)+" / "+count(sells),t("buyers")+" / "+t("sellersLabel"),trades,""],
    [t("burnedTotal"),format(sum(within(burns),"tokenAmount")),t("events")+" · "+within(burns).length,burns,"burn"]];
  $("stats").replaceChildren(...values.map(([label,value,detail,source,cls])=>{
-   const complete=source&&source.since<=source.asOf-day, item=el("div",undefined,"stat");
+   const complete=source&&source.complete!==false&&source.since<=source.asOf-day, item=el("div",undefined,"stat");
    const heading=el("span",undefined,"statHeading "+cls);
    heading.append(document.createTextNode(label));
    if(cls==="buy"||cls==="sell")heading.append(trendMark(cls));
