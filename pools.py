@@ -7,6 +7,7 @@ from urllib.parse import urlencode, quote
 from urllib.request import Request, urlopen
 
 from assets import MASTER, fetch
+from scripts.request_budget import remaining
 from scripts.project_runtime import canonical_address
 
 NATIVE = "EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAM9c"
@@ -87,7 +88,7 @@ def tonco(master):
     query = "{ pools { address jetton0 { address symbol } jetton1 { address symbol } } }"
     request = Request("https://indexer.tonco.io/", data=json.dumps({"query": query}).encode(),
                       headers={"Content-Type": "application/json", "Accept": "application/json"})
-    with urlopen(request, timeout=15) as response:
+    with urlopen(request, timeout=remaining(15)) as response:
         payload = json.load(response)
     if payload.get("errors") or not isinstance(payload["data"]["pools"], list):
         raise ValueError("Incomplete TONCO catalogue")
@@ -124,7 +125,7 @@ def swap_request(path):
     if key:
         headers["X-Api-Key"] = key
     # No browser credentials; use the existing optional per-repo secret or public API.
-    with urlopen(Request("https://backend.swap.coffee"+path, headers=headers), timeout=15) as response:
+    with urlopen(Request("https://backend.swap.coffee"+path, headers=headers), timeout=remaining(15)) as response:
         return json.load(response)
 
 
