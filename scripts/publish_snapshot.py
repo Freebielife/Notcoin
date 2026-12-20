@@ -63,9 +63,11 @@ def publish(root: Path, branch: str = "main", retries: int = 3) -> None:
             # not get overwritten by HTML generated before an editor's commit.
             command(root, sys.executable, "build.py")
             command(root, sys.executable, "verify.py")
-            command(root, "git", "add", "--", "index.html")
+            command(root, "git", "add", "--", "data/snapshot.json", "index.html")
             if client.exists():
                 command(root, "git", "add", "--", "data/client-snapshot.json")
+            if archive.exists():
+                command(root, "git", "add", "--", "data/legacy-unverified-dedust.json")
             if command(root, "git", "diff", "--cached", "--quiet", allow_failure=True).returncode != 0:
                 command(root, "git", "commit", "-m", "Rebuild NOT page after upstream changes")
         push = command(root, "git", "push", "origin", "HEAD:refs/heads/main", allow_failure=True)
